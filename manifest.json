@@ -1,0 +1,32 @@
+{
+  "name": "HafızaYDS — Görsel Hafıza ile İngilizce",
+  "short_name": "HafızaYDS",
+  "description": "YDS, YÖKDİL ve YKS-DİL kelimelerini Doping Hafıza tarzı görsel çağrışım kartları, sesli okunuş ve akıllı tekrar sistemiyle öğren.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d1a",
+  "theme_color": "#0f172a",
+  "lang": "tr",
+  "categories": ["education"],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

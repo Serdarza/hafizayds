@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HafızaYDS" />
+  <meta name="description" content="YDS, YÖKDİL ve YKS-DİL kelimelerini görsel hafıza teknikleri, sesli okunuş ve akıllı tekrar sistemiyle öğren." />
+  <title>HafızaYDS — Görsel Hafıza ile İngilizce</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">⚡</div>
+        <div class="brand-text">
+          <span class="brand-title">Hafıza<span>YDS</span></span>
+          <span class="brand-subtitle">Görsel Hafıza &amp; Sınav Kartları</span>
+        </div>
+      </div>
+      <div class="header-badges">
+        <div class="stat-pill streak-pill" title="Günlük Seri">
+          <span>🔥</span>
+          <strong id="header-streak">0</strong>
+        </div>
+        <div class="stat-pill xp-pill" title="Toplam Puan">
+          <span>✨</span>
+          <strong id="header-xp">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- PWA Install Banner (shows automatically when installable) -->
+    <div id="install-banner" class="install-banner hidden" role="region" aria-label="Uygulama Kurulumu">
+      <div class="install-banner-info">
+        <strong>📲 Telefonuna Kur</strong>
+        <span>İnternetsiz kullanım ve tam ekran deneyim için ana ekrana ekle.</span>
+      </div>
+      <div class="install-banner-actions">
+        <button id="banner-install-btn" class="btn-gold-sm" type="button">Kur</button>
+        <button id="banner-dismiss-btn" class="btn-ghost-icon" type="button" aria-label="Kapat">✕</button>
+      </div>
+    </div>
+
+    <!-- Main Scrollable Viewport -->
+    <main class="app-main">
+      <!-- TAB 1: HOME -->
+      <section id="tab-home" class="tab-view active" aria-labelledby="nav-home">
+        <!-- Daily Goal Card -->
+        <div class="hero-card">
+          <div class="hero-top">
+            <div>
+              <p class="hero-eyebrow">GÜNLÜK HEDEF</p>
+              <h1 class="hero-title"><span id="home-today-count">0</span> / <span id="home-daily-goal">10</span> Kelime</h1>
+            </div>
+            <div class="goal-ring-wrap">
+              <svg class="goal-ring" viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="goal-ring-bg" cx="32" cy="32" r="26"></circle>
+                <circle id="goal-ring-progress" class="goal-ring-fill" cx="32" cy="32" r="26"></circle>
+              </svg>
+              <span id="goal-ring-text" class="goal-ring-label">0%</span>
+            </div>
+          </div>
+          <div class="hero-stats-row">
+            <div class="mini-stat">
+              <strong id="home-learned-count">0</strong>
+              <span>Öğrenilen</span>
+            </div>
+            <div class="mini-stat">
+              <strong id="home-due-count">0</strong>
+              <span>Tekrar Bekleyen</span>
+            </div>
+            <div class="mini-stat">
+              <strong id="home-difficult-count">0</strong>
+              <span>Zorlanılan</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="section-heading">
+          <h2>Hızlı Başlangıç</h2>
+        </div>
+        <div class="quick-grid">
+          <button id="quick-due-btn" class="quick-card quick-gold" type="button">
+            <span class="quick-icon">🧠</span>
+            <strong>Günün Tekrarı</strong>
+            <small id="quick-due-sub">0 kart hazır</small>
+          </button>
+          <button id="quick-difficult-btn" class="quick-card quick-red" type="button">
+            <span class="quick-icon">🎯</span>
+            <strong>Zorlandıklarım</strong>
+            <small id="quick-difficult-sub">0 kelime</small>
+          </button>
+          <button id="quick-quiz-btn" class="quick-card quick-blue" type="button">
+            <span class="quick-icon">📝</span>
+            <strong>Hızlı Sınav</strong>
+            <small>Kendini test et</small>
+          </button>
+        </div>
+
+        <!-- Search & Filter -->
+        <div class="section-heading">
+          <h2>Kelime Havuzu</h2>
+          <span id="word-pool-count" class="count-badge">0 kelime</span>
+        </div>
+
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">🔍</span>
+          <input id="search-input" type="search" placeholder="Kelime, anlam veya çağrışım ara..." autocomplete="off" />
+          <button id="search-clear-btn" class="btn-ghost-icon hidden" type="button" aria-label="Aramayı temizle">✕</button>
+        </div>
+
+        <div id="pos-chips" class="chip-row" role="tablist" aria-label="Kelime Türü Filtresi">
+          <button class="chip active" data-filter="all" type="button">Tümü</button>
+          <button class="chip" data-filter="İsim" type="button">İsim</button>
+          <button class="chip" data-filter="Fiil" type="button">Fiil</button>
+          <button class="chip" data-filter="Sıfat" type="button">Sıfat</button>
+          <button class="chip" data-filter="Zarf" type="button">Zarf</button>
+          <button class="chip" data-filter="favorites" type="button">⭐ Favoriler</button>
+        </div>
+
+        <!-- Word List -->
+        <div id="home-word-list" class="word-list"></div>
+      </section>
+
+      <!-- TAB 2: FLASHCARDS -->
+      <section id="tab-cards" class="tab-view" aria-labelledby="nav-cards">
+        <div class="cards-topbar">
+          <div class="cards-filter-info">
+            <span id="cards-mode-badge" class="mode-badge">Tüm Kelimeler</span>
+            <button id="cards-reset-filter-btn" class="link-btn hidden" type="button">Tümünü Göster</button>
+          </div>
+          <div class="cards-topbar-right">
+            <button id="toggle-hide-meaning-btn" class="pill-toggle" type="button" title="Anlamı Gizle / Göster">
+              <span id="hide-meaning-icon">👁️</span>
+              <span id="hide-meaning-text">Anlamı Gizle</span>
+            </button>
+            <span id="card-counter" class="card-counter">1 / 6</span>
+          </div>
+        </div>
+
+        <!-- Flashcard 3D Stage -->
+        <div id="flashcard-stage" class="flashcard-stage">
+          <div id="swipe-badge-know" class="swipe-badge swipe-know">BİLİYORUM ✓</div>
+          <div id="swipe-badge-repeat" class="swipe-badge swipe-repeat">TEKRAR ET ↺</div>
+
+          <div id="flashcard" class="flashcard" tabindex="0" aria-label="Hafıza Kartı">
+            <!-- FRONT FACE -->
+            <div class="card-face card-front">
+              <div class="card-top-meta">
+                <div class="card-badges">
+                  <span id="card-pos" class="badge-pos">İsim</span>
+                  <span id="card-level" class="badge-level">YDS / YÖKDİL</span>
+                </div>
+                <div class="card-top-actions">
+                  <button id="card-difficult-btn" class="icon-btn" type="button" title="Zorlanılanlara Ekle/Çıkar">🎯</button>
+                  <button id="card-fav-btn" class="icon-btn" type="button" title="Favorilere Ekle/Çıkar">☆</button>
+                </div>
+              </div>
+
+              <div class="card-word-block">
+                <h2 id="card-word" class="card-word">ABSENCE</h2>
+                <div class="pronunciation-row">
+                  <span id="card-ipa" class="ipa-text">/ˈæb.səns/</span>
+                  <span class="dot-sep">•</span>
+                  <span id="card-tr-pron" class="tr-pron">EB-sıns</span>
+                </div>
+                <div class="audio-btn-row">
+                  <button id="card-speak-btn" class="audio-btn" type="button">
+                    <span>🔊</span> Dinle
+                  </button>
+                  <button id="card-speak-slow-btn" class="audio-btn audio-btn-slow" type="button">
+                    <span>🐢</span> Yavaş
+                  </button>
+                </div>
+              </div>
+
+              <!-- 16:9 Visual Container -->
+              <div id="card-visual-box" class="card-visual-box">
+                <!-- Populated dynamically: either <img> or rich fallback visual -->
+              </div>
+
+              <!-- Meaning Block -->
+              <div id="card-meaning-box" class="card-meaning-box">
+                <p id="card-meaning" class="card-meaning">Yokluk / Bulunmama</p>
+                <span class="tap-reveal-hint hidden">Anlamı görmek için dokun</span>
+              </div>
+
+              <!-- Mnemonic Box -->
+              <div class="mnemonic-box">
+                <div class="mnemonic-label">💡 HAFIZA ÇAĞRIŞIMI</div>
+                <p id="card-mnemonic" class="mnemonic-sentence"></p>
+              </div>
+
+              <div class="card-flip-hint">
+                <span>Örnek cümle, eş anlamlılar ve sınav tüyosu için dokun ↻</span>
+              </div>
+            </div>
+
+            <!-- BACK FACE -->
+            <div class="card-face card-back">
+              <div class="card-top-meta">
+                <div class="card-badges">
+                  <span id="card-back-word" class="badge-pos">ABSENCE</span>
+                  <span id="card-back-meaning" class="badge-level">Yokluk / Bulunmama</span>
+                </div>
+                <button id="card-flip-back-btn" class="pill-toggle" type="button">Ön Yüz ↻</button>
+              </div>
+
+              <div class="back-section">
+                <div class="back-section-header">
+                  <span>📖 AKADEMİK ÖRNEK CÜMLE</span>
+                  <button id="card-speak-example-btn" class="audio-btn-mini" type="button" title="Cümleyi Dinle">🔊 Dinle</button>
+                </div>
+                <p id="card-example-en" class="example-en"></p>
+                <p id="card-example-tr" class="example-tr"></p>
+              </div>
+
+              <div class="back-two-col">
+                <div class="back-section">
+                  <div class="back-section-header"><span>🟢 EŞ ANLAMLILAR</span></div>
+                  <div id="card-synonyms" class="pill-wrap"></div>
+                </div>
+                <div class="back-section">
+                  <div class="back-section-header"><span>🔴 ZIT ANLAMLILAR</span></div>
+                  <div id="card-antonyms" class="pill-wrap"></div>
+                </div>
+              </div>
+
+              <div class="exam-tip-box">
+                <div class="exam-tip-label">🎓 YDS / YÖKDİL SINAV TÜYOSU</div>
+                <p id="card-exam-tip" class="exam-tip-text"></p>
+              </div>
+
+              <div class="card-flip-hint">
+                <span>Ön yüze dönmek için karta dokun ↺</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flashcard Controls -->
+        <div class="card-actions-bar">
+          <button id="action-repeat-btn" class="action-btn action-repeat" type="button">
+            <span>↺</span>
+            <strong>Tekrar Et</strong>
+          </button>
+          <button id="action-unsure-btn" class="action-btn action-unsure" type="button">
+            <span>🤔</span>
+            <strong>Kararsızım</strong>
+          </button>
+          <button id="action-know-btn" class="action-btn action-know" type="button">
+            <span>✓</span>
+            <strong>Biliyorum</strong>
+          </button>
+        </div>
+
+        <div class="card-nav-row">
+          <button id="card-prev-btn" class="nav-arrow-btn" type="button">← Önceki</button>
+          <button id="card-flip-btn" class="nav-center-btn" type="button">Detaylar / Çevir ↻</button>
+          <button id="card-next-btn" class="nav-arrow-btn" type="button">Sonraki →</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: QUIZ -->
+      <section id="tab-quiz" class="tab-view" aria-labelledby="nav-quiz">
+        <!-- Quiz Setup View -->
+        <div id="quiz-setup-view">
+          <div class="section-heading">
+            <h2>Sınav Modu Seç</h2>
+          </div>
+
+          <div class="quiz-mode-grid">
+            <button class="quiz-mode-card active" data-quiz-mode="meaning" type="button">
+              <span class="qm-icon">📝</span>
+              <div>
+                <strong>Çoktan Seçmeli (YDS Testi)</strong>
+                <small>İngilizce kelime verilir, doğru Türkçe anlamı seç.</small>
+              </div>
+            </button>
+            <button class="quiz-mode-card" data-quiz-mode="visual" type="button">
+              <span class="qm-icon">🖼️</span>
+              <div>
+                <strong>Görsel &amp; Çağrışım Sınavı</strong>
+                <small>Görsel ve hafıza ipucundan İngilizce kelimeyi bul.</small>
+              </div>
+            </button>
+            <button class="quiz-mode-card" data-quiz-mode="listening" type="button">
+              <span class="qm-icon">🎧</span>
+              <div>
+                <strong>Dinleme Sınavı</strong>
+                <small>Telaffuzu dinle, doğru anlamı işaretle.</small>
+              </div>
+            </button>
+            <button class="quiz-mode-card" data-quiz-mode="synonym" type="button">
+              <span class="qm-icon">🔗</span>
+              <div>
+                <strong>Eş Anlamlı (Synonym) Testi</strong>
+                <small>YDS paragraf soruları için eş anlamlı avı.</small>
+              </div>
+            </button>
+          </div>
+
+          <div class="quiz-config-card">
+            <div class="config-row">
+              <label for="quiz-pool-select">Kelime Havuzu</label>
+              <select id="quiz-pool-select" class="select-input">
+                <option value="all">Tüm Kelimeler</option>
+                <option value="due">Tekrar Bekleyenler</option>
+                <option value="difficult">Zorlandıklarım</option>
+              </select>
+            </div>
+            <div class="config-row">
+              <label for="quiz-count-select">Soru Sayısı</label>
+              <select id="quiz-count-select" class="select-input">
+                <option value="5">5 Soru</option>
+                <option value="10">10 Soru</option>
+                <option value="all" selected>Tüm Havuz</option>
+              </select>
+            </div>
+            <button id="start-quiz-btn" class="btn-gold-lg" type="button">Sınavı Başlat 🚀</button>
+          </div>
+        </div>
+
+        <!-- Quiz Runner View -->
+        <div id="quiz-runner-view" class="hidden">
+          <div class="quiz-runner-header">
+            <button id="quiz-quit-btn" class="btn-ghost-sm" type="button">✕ Çık</button>
+            <div class="quiz-progress-wrap">
+              <div id="quiz-progress-bar" class="quiz-progress-bar"></div>
+            </div>
+            <span id="quiz-progress-text" class="quiz-progress-text">1 / 6</span>
+          </div>
+
+          <div class="quiz-question-card">
+            <span id="quiz-mode-label" class="badge-level">YDS TESTİ</span>
+            <div id="quiz-prompt-area" class="quiz-prompt-area"></div>
+            <div id="quiz-options" class="quiz-options"></div>
+            <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+          </div>
+
+          <button id="quiz-next-btn" class="btn-gold-lg hidden" type="button">Sonraki Soru →</button>
+        </div>
+
+        <!-- Quiz Summary View -->
+        <div id="quiz-summary-view" class="hidden">
+          <div class="summary-card">
+            <div class="summary-trophy" id="summary-trophy">🏆</div>
+            <h2>Sınav Tamamlandı!</h2>
+            <p id="summary-subtitle" class="summary-subtitle"></p>
+
+            <div class="summary-metrics">
+              <div class="summary-metric">
+                <strong id="summary-score">0 / 0</strong>
+                <span>Doğru</span>
+              </div>
+              <div class="summary-metric">
+                <strong id="summary-accuracy">0%</strong>
+                <span>Başarı</span>
+              </div>
+              <div class="summary-metric">
+                <strong id="summary-xp">+0</strong>
+                <span>Kazanılan XP</span>
+              </div>
+            </div>
+
+            <div id="summary-wrong-wrap" class="summary-wrong-wrap hidden">
+              <h3>Hata Yapılan Kelimeler</h3>
+              <div id="summary-wrong-list" class="summary-wrong-list"></div>
+            </div>
+
+            <div class="summary-actions">
+              <button id="summary-review-wrong-btn" class="btn-outline-gold hidden" type="button">Yanlışları Kartlarda Gör</button>
+              <button id="summary-retry-btn" class="btn-gold-lg" type="button">Yeni Sınav Başlat</button>
+              <button id="summary-back-btn" class="btn-ghost-sm" type="button">Sınav Menüsüne Dön</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: PROFILE -->
+      <section id="tab-profile" class="tab-view" aria-labelledby="nav-profile">
+        <div class="section-heading">
+          <h2>Öğrenme İstatistiklerin</h2>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <strong id="stat-total">0</strong>
+            <span>Toplam Kelime</span>
+          </div>
+          <div class="stat-card">
+            <strong id="stat-learned">0</strong>
+            <span>Öğrenilen</span>
+          </div>
+          <div class="stat-card">
+            <strong id="stat-due">0</strong>
+            <span>Tekrar Bekleyen</span>
+          </div>
+          <div class="stat-card">
+            <strong id="stat-difficult">0</strong>
+            <span>Zorlanılan</span>
+          </div>
+          <div class="stat-card">
+            <strong id="stat-streak">0 gün</strong>
+            <span>Günlük Seri</span>
+          </div>
+          <div class="stat-card">
+            <strong id="stat-xp">0 XP</strong>
+            <span>Toplam Puan</span>
+          </div>
+        </div>
+
+        <!-- Audio & Study Settings -->
+        <div class="section-heading">
+          <h2>Ses ve Çalışma Ayarları</h2>
+        </div>
+        <div class="settings-card">
+          <div class="config-row">
+            <label for="setting-accent">Telaffuz Aksanı</label>
+            <select id="setting-accent" class="select-input">
+              <option value="en-US">Amerikan (en-US)</option>
+              <option value="en-GB">İngiliz (en-GB)</option>
+            </select>
+          </div>
+          <div class="config-row">
+            <label for="setting-rate">Okuma Hızı</label>
+            <select id="setting-rate" class="select-input">
+              <option value="0.75">Yavaş (0.75x)</option>
+              <option value="0.9">Normal (0.9x)</option>
+              <option value="1.0">Hızlı (1.0x)</option>
+            </select>
+          </div>
+          <div class="config-row">
+            <label for="setting-goal">Günlük Hedef</label>
+            <select id="setting-goal" class="select-input">
+              <option value="5">5 Kelime</option>
+              <option value="10">10 Kelime</option>
+              <option value="20">20 Kelime</option>
+              <option value="30">30 Kelime</option>
+            </select>
+          </div>
+          <div class="config-row toggle-row">
+            <div>
+              <label for="setting-autoplay">Otomatik Seslendir</label>
+              <small>Kart değiştiğinde kelimeyi otomatik oku</small>
+            </div>
+            <input id="setting-autoplay" type="checkbox" class="toggle-switch" />
+          </div>
+        </div>
+
+        <!-- Phone PWA Install Section -->
+        <div class="section-heading">
+          <h2>Telefona Uygulama Olarak Kur (PWA)</h2>
+        </div>
+        <div class="settings-card install-guide-card">
+          <p id="install-status-text" class="install-status-text">
+            Bu uygulamayı telefonunun ana ekranına ekleyip internet olmadan da kullanabilirsin.
+          </p>
+          <button id="profile-install-btn" class="btn-gold-lg hidden" type="button">📲 Uygulamayı Telefona Kur</button>
+          <div class="platform-steps">
+            <div class="platform-step">
+              <strong>🤖 Android (Chrome):</strong>
+              <span>Sağ üstteki <b>⋮ Menü</b> simgesine dokun → <b>"Ana ekrana ekle"</b> veya <b>"Uygulamayı yükle"</b> seçeneğini seç.</span>
+            </div>
+            <div class="platform-step">
+              <strong>🍎 iPhone / iPad (Safari):</strong>
+              <span>Alt ortadaki <b>Paylaş (⬆️)</b> simgesine dokun → aşağı kaydırıp <b>"Ana Ekrana Ekle"</b> butonuna dokun.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Backup -->
+        <div class="section-heading">
+          <h2>Veri Yedekleme</h2>
+        </div>
+        <div class="settings-card backup-actions">
+          <button id="export-data-btn" class="btn-outline" type="button">📤 İlerlemeyi Dışa Aktar (JSON)</button>
+          <label class="btn-outline file-upload-btn" for="import-data-input">
+            📥 Yedekten Yükle (JSON)
+            <input id="import-data-input" type="file" accept=".json,application/json" hidden />
+          </label>
+          <button id="reset-data-btn" class="btn-danger-outline" type="button">🗑️ Tüm İlerlemeyi Sıfırla</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Ana Menü">
+      <button id="nav-home" class="nav-item active" data-tab="home" type="button">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Ana Sayfa</span>
+      </button>
+      <button id="nav-cards" class="nav-item" data-tab="cards" type="button">
+        <span class="nav-icon">🃏</span>
+        <span class="nav-label">Kartlar</span>
+      </button>
+      <button id="nav-quiz" class="nav-item" data-tab="quiz" type="button">
+        <span class="nav-icon">📝</span>
+        <span class="nav-label">Sınav</span>
+      </button>
+      <button id="nav-profile" class="nav-item" data-tab="profile" type="button">
+        <span class="nav-icon">👤</span>
+        <span class="nav-label">Profil</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
