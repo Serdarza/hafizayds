@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -185,23 +185,31 @@
 
               <!-- 16:9 Visual Container -->
               <div id="card-visual-box" class="card-visual-box">
-                <!-- Populated dynamically: either <img> or rich fallback visual -->
+                <!-- Populated dynamically: either <picture> or rich fallback visual + mnemonic tag -->
               </div>
 
-              <!-- Meaning Block -->
-              <div id="card-meaning-box" class="card-meaning-box">
-                <p id="card-meaning" class="card-meaning">Yokluk / Bulunmama</p>
-                <span class="tap-reveal-hint hidden">Anlamı görmek için dokun</span>
+              <!-- Active Recall Prompt (shown before reveal) -->
+              <div id="card-recall-prompt" class="card-recall-prompt hidden">
+                <span class="recall-prompt-main">🤔 Anlamını tahmin et, sonra dokun</span>
+                <small class="recall-prompt-sub">Dokununca Türkçe anlam ve hafıza çağrışımı açılır</small>
               </div>
 
-              <!-- Mnemonic Box -->
-              <div class="mnemonic-box">
-                <div class="mnemonic-label">💡 HAFIZA ÇAĞRIŞIMI</div>
-                <p id="card-mnemonic" class="mnemonic-sentence"></p>
+              <!-- Revealable Answer Block (Meaning + Mnemonic) -->
+              <div id="card-reveal-content" class="card-reveal-content">
+                <!-- Meaning Block -->
+                <div id="card-meaning-box" class="card-meaning-box">
+                  <p id="card-meaning" class="card-meaning">Yokluk / Bulunmama</p>
+                </div>
+
+                <!-- Mnemonic Box -->
+                <div class="mnemonic-box">
+                  <div class="mnemonic-label">💡 HAFIZA ÇAĞRIŞIMI</div>
+                  <p id="card-mnemonic" class="mnemonic-sentence"></p>
+                </div>
               </div>
 
-              <div class="card-flip-hint">
-                <span>Örnek cümle, eş anlamlılar ve sınav tüyosu için dokun ↻</span>
+              <div id="card-flip-hint" class="card-flip-hint">
+                <span>Anlamı görmek için karta dokun</span>
               </div>
             </div>
 
@@ -233,6 +241,11 @@
                   <div class="back-section-header"><span>🔴 ZIT ANLAMLILAR</span></div>
                   <div id="card-antonyms" class="pill-wrap"></div>
                 </div>
+              </div>
+
+              <div id="card-suffix-rule-box" class="suffix-rule-box hidden">
+                <span class="suffix-rule-badge">🔤 EK KURALI</span>
+                <p id="card-suffix-rule" class="suffix-rule-text"></p>
               </div>
 
               <div class="exam-tip-box">
@@ -305,6 +318,13 @@
               <div>
                 <strong>Eş Anlamlı (Synonym) Testi</strong>
                 <small>YDS paragraf soruları için eş anlamlı avı.</small>
+              </div>
+            </button>
+            <button class="quiz-mode-card" data-quiz-mode="cloze" type="button">
+              <span class="qm-icon">📝</span>
+              <div>
+                <strong>YDS Cümle Tamamlama</strong>
+                <small>Akademik YDS cümlesindeki boşluğu (A–E) doldur.</small>
               </div>
             </button>
           </div>

@@ -68,8 +68,9 @@ const appState = {
   deck: [],
   deckLabel: 'Tüm Kelimeler',
   deckIndex: 0,
+  isRevealed: false,
   isFlipped: false,
-  meaningRevealedTemporarily: false,
+  lastAutoPlayedKey: null,
   deferredPrompt: null,
   resetArmed: false,
   quiz: {
@@ -130,10 +131,12 @@ const els = {
   cardSpeakBtn: document.getElementById('card-speak-btn'),
   cardSpeakSlowBtn: document.getElementById('card-speak-slow-btn'),
   cardVisualBox: document.getElementById('card-visual-box'),
+  cardRecallPrompt: document.getElementById('card-recall-prompt'),
+  cardRevealContent: document.getElementById('card-reveal-content'),
   cardMeaningBox: document.getElementById('card-meaning-box'),
   cardMeaning: document.getElementById('card-meaning'),
-  tapRevealHint: document.querySelector('.tap-reveal-hint'),
   cardMnemonic: document.getElementById('card-mnemonic'),
+  cardFlipHint: document.getElementById('card-flip-hint'),
   cardBackWord: document.getElementById('card-back-word'),
   cardBackMeaning: document.getElementById('card-back-meaning'),
   cardFlipBackBtn: document.getElementById('card-flip-back-btn'),
@@ -142,6 +145,8 @@ const els = {
   cardExampleTr: document.getElementById('card-example-tr'),
   cardSynonyms: document.getElementById('card-synonyms'),
   cardAntonyms: document.getElementById('card-antonyms'),
+  cardSuffixRuleBox: document.getElementById('card-suffix-rule-box'),
+  cardSuffixRule: document.getElementById('card-suffix-rule'),
   cardExamTip: document.getElementById('card-exam-tip'),
   actionRepeatBtn: document.getElementById('action-repeat-btn'),
   actionUnsureBtn: document.getElementById('action-unsure-btn'),
@@ -208,9 +213,18 @@ function switchTab(tabName) {
   if (tabName === 'profile') renderProfile();
 }
 
-function renderVisualHtml(word, compact = false) {
+function renderVisualHtml(word, { compact = false, showMnemonicTag = false } = {}) {
   if (word.image) {
-    return `<img src="${escapeHtml(word.image)}" alt="${escapeHtml(word.word)} görseli" loading="lazy" />`;
+    const safeSrc = escapeHtml(word.image);
+    const safeAlt = escapeHtml(`${word.word} görseli`);
+    const imgHtml = word.image.endsWith('.webp')
+      ? `<picture><source srcset="${safeSrc}" type="image/webp" /><img src="${safeSrc}" alt="${safeAlt}" width="800" height="450" loading="lazy" decoding="async" /></picture>`
+      : `<img src="${safeSrc}" alt="${safeAlt}" width="800" height="450" loading="lazy" decoding="async" />`;
+    const tagHtml =
+      !compact && word.mnemonicHook
+        ? `<div class="visual-mnemonic-tag${showMnemonicTag ? '' : ' is-hidden'}">💡 ${escapeHtml(word.mnemonicHook)}</div>`
+        : '';
+    return `${imgHtml}${tagHtml}`;
   }
   const accent = word.accentColor || '#fbbf24';
   const emoji = word.emoji || '✨';
@@ -294,8 +308,9 @@ function renderHome() {
         statusClass = storage.isDue(w.id) ? 'status-due' : 'status-learned';
       }
 
-      const thumbHtml = w.image
-        ? `<img src="${escapeHtml(w.image)}" alt="${escapeHtml(w.word)}" loading="lazy" />`
+      const thumbSrc = w.thumb || w.image;
+      const thumbHtml = thumbSrc
+        ? `<img src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(w.word)}" width="160" height="90" loading="lazy" decoding="async" />`
         : `<span>${escapeHtml(w.emoji || '📘')}</span>`;
 
       return `
@@ -326,12 +341,20 @@ function openDeck(words, label, startIndex = 0) {
     showToast('Bu listede henüz kelime yok.');
     return;
   }
+  const settings = storage.getState().settings;
   appState.deck = words;
   appState.deckLabel = label;
   appState.deckIndex = Math.max(0, Math.min(startIndex, words.length - 1));
   appState.isFlipped = false;
-  appState.meaningRevealedTemporarily = false;
+  appState.isRevealed = !settings.hideMeaningByDefault;
+  appState.lastAutoPlayedKey = null;
   switchTab('cards');
+}
+
+function setCardActionButtonsEnabled(enabled) {
+  els.actionRepeatBtn.disabled = !enabled;
+  els.actionUnsureBtn.disabled = !enabled;
+  els.actionKnowBtn.disabled = !enabled;
 }
 
 function renderCard() {
@@ -346,6 +369,7 @@ function renderCard() {
 
   const progress = storage.getWordProgress(word.id);
   const settings = storage.getState().settings;
+  const revealed = appState.isRevealed;
 
   els.cardsModeBadge.textContent = appState.deckLabel;
   els.cardsResetFilterBtn.classList.toggle(
@@ -366,19 +390,27 @@ function renderCard() {
   els.cardFavBtn.classList.toggle('active-fav', Boolean(progress.favorite));
   els.cardDifficultBtn.classList.toggle('active-diff', Boolean(progress.difficult));
 
-  els.cardVisualBox.innerHTML = renderVisualHtml(word);
+  els.cardVisualBox.innerHTML = renderVisualHtml(word, {
+    compact: false,
+    showMnemonicTag: revealed
+  });
   els.cardMeaning.textContent = word.meaning;
   els.cardMnemonic.innerHTML = highlightMnemonic(
     word.mnemonicSentence,
     word.mnemonicHook
   );
 
-  // Meaning hiding toggle
-  const shouldBlur = settings.hideMeaning && !appState.meaningRevealedTemporarily;
-  els.cardMeaningBox.classList.toggle('is-hidden', shouldBlur);
-  els.tapRevealHint.classList.toggle('hidden', !shouldBlur);
-  els.toggleHideMeaningBtn.classList.toggle('active', settings.hideMeaning);
-  els.hideMeaningText.textContent = settings.hideMeaning ? 'Anlamı Göster' : 'Anlamı Gizle';
+  // Active Recall Stage 0 (hidden) vs Stage 1 (revealed)
+  els.cardRecallPrompt.classList.toggle('hidden', revealed);
+  els.cardRevealContent.classList.toggle('hidden', !revealed);
+  setCardActionButtonsEnabled(revealed);
+
+  els.cardFlipHint.innerHTML = revealed
+    ? '<span>Örnek cümle, eş anlamlılar ve sınav tüyosu için dokun ↻</span>'
+    : '<span>Anlamı görmek için karta dokun</span>';
+
+  els.toggleHideMeaningBtn.classList.toggle('active', settings.hideMeaningByDefault);
+  els.hideMeaningText.textContent = 'Anlamı Gizle';
 
   // Back face
   els.cardBackWord.textContent = word.word;
@@ -391,23 +423,43 @@ function renderCard() {
   els.cardAntonyms.innerHTML = (word.antonyms || [])
     .map((a) => `<span class="word-pill">${escapeHtml(a)}</span>`)
     .join('');
+
+  if (word.suffixRule) {
+    els.cardSuffixRuleBox.classList.remove('hidden');
+    els.cardSuffixRule.textContent = word.suffixRule;
+  } else {
+    els.cardSuffixRuleBox.classList.add('hidden');
+  }
   els.cardExamTip.textContent = word.examTip || '';
 
-  if (settings.autoPlay && !appState.isFlipped) {
+  const cardAutoKey = `${appState.deckLabel}:${appState.deckIndex}:${word.id}`;
+  if (
+    appState.activeTab === 'cards' &&
+    settings.autoPlay &&
+    !appState.isFlipped &&
+    appState.lastAutoPlayedKey !== cardAutoKey
+  ) {
+    appState.lastAutoPlayedKey = cardAutoKey;
     speech.speak(word.word, { accent: settings.accent, rate: settings.rate });
   }
 }
 
 function moveCard(step) {
   if (!appState.deck.length) return;
+  const settings = storage.getState().settings;
   appState.deckIndex =
     (appState.deckIndex + step + appState.deck.length) % appState.deck.length;
   appState.isFlipped = false;
-  appState.meaningRevealedTemporarily = false;
+  appState.isRevealed = !settings.hideMeaningByDefault;
+  appState.lastAutoPlayedKey = null;
   renderCard();
 }
 
 function handleCardReview(result) {
+  if (!appState.isRevealed) {
+    showToast('Önce karta dokunup anlamını kontrol et!');
+    return;
+  }
   const word = appState.deck[appState.deckIndex];
   if (!word) return;
   const { xpEarned } = storage.recordReview(word.id, result);
@@ -432,6 +484,7 @@ function setupCardSwipe() {
 
   els.flashcard.addEventListener('touchstart', (e) => {
     if (e.target.closest('button')) return;
+    if (!appState.isRevealed) return;
     const t = e.touches[0];
     startX = t.clientX;
     startY = t.clientY;
@@ -495,28 +548,100 @@ function setupCardSwipe() {
     if (e.target.closest('button')) return;
     if (isHorizontalSwipe) return;
 
-    // If meaning is hidden and user taps directly on the meaning box, reveal meaning first
-    const settings = storage.getState().settings;
-    if (
-      e.target.closest('#card-meaning-box') &&
-      settings.hideMeaning &&
-      !appState.meaningRevealedTemporarily &&
-      !appState.isFlipped
-    ) {
-      appState.meaningRevealedTemporarily = true;
+    // Step 1: Reveal meaning + mnemonic + visual hook tag before allowing flip
+    if (!appState.isRevealed) {
+      appState.isRevealed = true;
       renderCard();
       return;
     }
 
+    // Step 2: Flip card to back face (and back to front)
     appState.isFlipped = !appState.isFlipped;
     els.flashcard.classList.toggle('is-flipped', appState.isFlipped);
   });
 }
 
 // QUIZ ENGINE
+const POS_TAGS = ['isim', 'fiil', 'sıfat', 'zarf'];
+
+function getPosTags(posString) {
+  const lower = String(posString || '').toLowerCase();
+  return POS_TAGS.filter((tag) => lower.includes(tag));
+}
+
+function sharesPos(wordA, wordB) {
+  const tagsA = getPosTags(wordA.pos);
+  const tagsB = getPosTags(wordB.pos);
+  return tagsA.some((t) => tagsB.includes(t));
+}
+
+function pickDistractors(target, allWords, count, valueMapper) {
+  const targetValue = String(valueMapper(target) || '').trim();
+  const seen = new Set([targetValue.toLowerCase()]);
+  const others = allWords.filter((w) => w.id !== target.id);
+  const samePos = shuffleArray(others.filter((w) => sharesPos(target, w)));
+  const diffPos = shuffleArray(others.filter((w) => !sharesPos(target, w)));
+  const candidates = [...samePos, ...diffPos];
+
+  const picked = [];
+  for (const cand of candidates) {
+    if (picked.length >= count) break;
+    const val = String(valueMapper(cand) || '').trim();
+    if (!val) continue;
+    const norm = val.toLowerCase();
+    if (seen.has(norm)) continue;
+    seen.add(norm);
+    picked.push(val);
+  }
+  return picked;
+}
+
+function buildInflectionRegex(wordStr) {
+  const parts = String(wordStr || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!parts.length) return null;
+
+  const partPatterns = parts.map((raw, idx) => {
+    const lower = raw.toLowerCase();
+    if (idx === 0) {
+      let stem = escapeRegExp(lower);
+      if (lower.endsWith('e') && lower.length > 3) {
+        stem = `${escapeRegExp(lower.slice(0, -1))}(?:e|es|ed|ing|ion|ions|or|ors)?`;
+      } else if (lower.endsWith('y') && lower.length > 3) {
+        stem = `${escapeRegExp(lower.slice(0, -1))}(?:y|ies|ied|ying)?`;
+      } else {
+        stem = `${stem}(?:s|es|d|ed|ing|er|ers|ion|ions|ment|ments|ly|ness|able|ance|ant)?`;
+      }
+      return stem;
+    }
+    return escapeRegExp(lower);
+  });
+
+  return new RegExp(`\\b(${partPatterns.join('\\s+')})\\b`, 'i');
+}
+
+function createClozeSentence(exampleEn, wordStr) {
+  if (!exampleEn || !wordStr) return null;
+  const regex = buildInflectionRegex(wordStr);
+  if (!regex) return null;
+  const match = regex.exec(exampleEn);
+  if (!match) return null;
+
+  const before = escapeHtml(exampleEn.slice(0, match.index));
+  const after = escapeHtml(exampleEn.slice(match.index + match[0].length));
+  return `${before}<span class="cloze-blank">-------</span>${after}`;
+}
+
 function buildQuizQuestions(mode, poolWords, requestedCount) {
   const all = appState.words;
-  const shuffledPool = shuffleArray(poolWords);
+  let eligiblePool = poolWords;
+  if (mode === 'cloze') {
+    eligiblePool = poolWords.filter((w) => createClozeSentence(w.exampleEn, w.word));
+  }
+
+  const shuffledPool = shuffleArray(eligiblePool);
   const count =
     requestedCount === 'all'
       ? shuffledPool.length
@@ -526,24 +651,34 @@ function buildQuizQuestions(mode, poolWords, requestedCount) {
 
   return selectedWords.map((target) => {
     if (mode === 'meaning' || mode === 'listening') {
-      const distractors = shuffleArray(all.filter((w) => w.id !== target.id))
-        .slice(0, 3)
-        .map((w) => w.meaning);
+      const distractors = pickDistractors(target, all, 3, (w) => w.meaning);
       return {
         word: target,
         mode,
+        hintUsed: false,
         correctAnswer: target.meaning,
         options: shuffleArray([target.meaning, ...distractors])
       };
     }
 
     if (mode === 'visual') {
-      const distractors = shuffleArray(all.filter((w) => w.id !== target.id))
-        .slice(0, 3)
-        .map((w) => w.word);
+      const distractors = pickDistractors(target, all, 3, (w) => w.word);
       return {
         word: target,
         mode,
+        hintUsed: false,
+        correctAnswer: target.word,
+        options: shuffleArray([target.word, ...distractors])
+      };
+    }
+
+    if (mode === 'cloze') {
+      const distractors = pickDistractors(target, all, 4, (w) => w.word);
+      return {
+        word: target,
+        mode: 'cloze',
+        hintUsed: false,
+        clozeHtml: createClozeSentence(target.exampleEn, target.word),
         correctAnswer: target.word,
         options: shuffleArray([target.word, ...distractors])
       };
@@ -552,24 +687,30 @@ function buildQuizQuestions(mode, poolWords, requestedCount) {
     // synonym mode
     const targetSyns = target.synonyms && target.synonyms.length ? target.synonyms : [target.meaning];
     const correctSyn = targetSyns[0];
-    const otherSyns = shuffleArray(
-      all
-        .filter((w) => w.id !== target.id)
-        .flatMap((w) => (w.synonyms && w.synonyms.length ? [w.synonyms[0]] : []))
-        .filter((s) => s !== correctSyn)
-    );
-    const uniqueDistractors = [...new Set(otherSyns)].slice(0, 3);
-    while (uniqueDistractors.length < 3 && all.length > uniqueDistractors.length) {
-      const fallbackWord = all.find(
-        (w) => w.id !== target.id && !uniqueDistractors.includes(w.word.toLowerCase())
-      );
-      if (!fallbackWord) break;
-      uniqueDistractors.push(fallbackWord.word.toLowerCase());
+    const seenSyns = new Set([correctSyn.toLowerCase()]);
+    const others = all.filter((w) => w.id !== target.id);
+    const orderedOthers = [
+      ...shuffleArray(others.filter((w) => sharesPos(target, w))),
+      ...shuffleArray(others.filter((w) => !sharesPos(target, w)))
+    ];
+
+    const uniqueDistractors = [];
+    for (const cand of orderedOthers) {
+      if (uniqueDistractors.length >= 3) break;
+      const candVal =
+        cand.synonyms && cand.synonyms.length
+          ? cand.synonyms[0]
+          : cand.word.toLowerCase();
+      const norm = candVal.toLowerCase();
+      if (seenSyns.has(norm)) continue;
+      seenSyns.add(norm);
+      uniqueDistractors.push(candVal);
     }
 
     return {
       word: target,
       mode: 'synonym',
+      hintUsed: false,
       correctAnswer: correctSyn,
       options: shuffleArray([correctSyn, ...uniqueDistractors])
     };
@@ -596,6 +737,11 @@ function startQuiz() {
     pool,
     els.quizCountSelect.value
   );
+
+  if (!questions.length) {
+    showToast('Bu sınav modu için uygun cümle içeren kelime bulunamadı.');
+    return;
+  }
 
   appState.quiz = {
     ...appState.quiz,
@@ -631,7 +777,8 @@ function renderQuizQuestion() {
     meaning: 'ÇOKTAN SEÇMELİ (YDS)',
     visual: 'GÖRSEL & ÇAĞRIŞIM SINAVI',
     listening: 'DİNLEME SINAVI',
-    synonym: 'EŞ ANLAMLI (SYNONYM) TESTİ'
+    synonym: 'EŞ ANLAMLI (SYNONYM) TESTİ',
+    cloze: 'YDS CÜMLE TAMAMLAMA'
   };
   els.quizModeLabel.textContent = modeLabels[q.mode] || 'SINAV';
 
@@ -647,8 +794,11 @@ function renderQuizQuestion() {
     `;
   } else if (q.mode === 'visual') {
     els.quizPromptArea.innerHTML = `
-      <div class="quiz-visual-preview">${renderVisualHtml(q.word, true)}</div>
-      <p class="quiz-prompt-sub">💡 İpucu: <strong style="color:var(--gold)">${escapeHtml(q.word.mnemonicHook)}</strong> — ${escapeHtml(q.word.meaning)}</p>
+      <div class="quiz-visual-preview">${renderVisualHtml(q.word, { compact: true })}</div>
+      <div class="quiz-hint-wrap">
+        <button id="quiz-hint-btn" class="quiz-hint-btn" type="button">💡 İpucu göster <small>(yarı XP)</small></button>
+        <div id="quiz-hint-reveal" class="quiz-hint-reveal hidden">💡 ${escapeHtml(q.word.mnemonicHook)}</div>
+      </div>
     `;
   } else if (q.mode === 'listening') {
     els.quizPromptArea.innerHTML = `
@@ -656,6 +806,11 @@ function renderQuizQuestion() {
       <button id="quiz-speak-btn" class="audio-btn" style="padding:12px 22px; font-size:0.95rem;" type="button">🔊 Kelimeyi Dinle</button>
     `;
     speech.speak(q.word.word, { accent: settings.accent, rate: settings.rate });
+  } else if (q.mode === 'cloze') {
+    els.quizPromptArea.innerHTML = `
+      <p class="quiz-prompt-sub" style="margin-bottom:8px;">Boşluğa anlamca en uygun kelimeyi (A–E) seç:</p>
+      <div class="cloze-sentence-box">${q.clozeHtml}</div>
+    `;
   } else {
     els.quizPromptArea.innerHTML = `
       <div class="quiz-prompt-word">${escapeHtml(q.word.word)}</div>
@@ -670,11 +825,22 @@ function renderQuizQuestion() {
     });
   }
 
+  const hintBtn = document.getElementById('quiz-hint-btn');
+  if (hintBtn) {
+    hintBtn.addEventListener('click', () => {
+      q.hintUsed = true;
+      hintBtn.classList.add('hidden');
+      const hintReveal = document.getElementById('quiz-hint-reveal');
+      if (hintReveal) hintReveal.classList.remove('hidden');
+    });
+  }
+
+  const letters = ['A', 'B', 'C', 'D', 'E'];
   els.quizOptions.innerHTML = q.options
-    .map(
-      (opt) =>
-        `<button class="quiz-option-btn" data-option="${escapeHtml(opt)}" type="button">${escapeHtml(opt)}</button>`
-    )
+    .map((opt, idx) => {
+      const prefix = q.mode === 'cloze' ? `<span class="quiz-option-letter">${letters[idx] || idx + 1}</span>` : '';
+      return `<button class="quiz-option-btn" data-option="${escapeHtml(opt)}" type="button">${prefix}<span>${escapeHtml(opt)}</span></button>`;
+    })
     .join('');
 }
 
@@ -696,7 +862,9 @@ function handleQuizOptionClick(selectedOption, clickedBtn) {
     }
   });
 
-  const xp = storage.recordQuizAnswer(q.word.id, isCorrect);
+  const xp = storage.recordQuizAnswer(q.word.id, isCorrect, {
+    xpMultiplier: q.hintUsed ? 0.5 : 1
+  });
   qState.xpEarned += xp;
 
   if (isCorrect) {
@@ -707,12 +875,25 @@ function handleQuizOptionClick(selectedOption, clickedBtn) {
 
   renderHeaderAndStats();
 
-  els.quizFeedback.innerHTML = `
-    <strong>${isCorrect ? '✅ Doğru!' : '❌ Yanlış!'}</strong>
-    <span style="color:var(--gold)">(+${xp} XP)</span><br />
-    <b>${escapeHtml(q.word.word)}</b> (${escapeHtml(q.word.trPronunciation)}) = ${escapeHtml(q.word.meaning)}<br />
-    <small style="color:var(--text-secondary)">💡 ${escapeHtml(q.word.mnemonicSentence)}</small>
-  `;
+  if (q.mode === 'cloze') {
+    els.quizFeedback.innerHTML = `
+      <strong>${isCorrect ? '✅ Doğru!' : '❌ Yanlış!'}</strong>
+      <span style="color:var(--gold)">(+${xp} XP)</span>
+      <div class="quiz-solution-panel">
+        <span class="quiz-solution-title">📖 ÇÖZÜM</span>
+        <div><b>Doğru Cevap:</b> ${escapeHtml(q.word.word)} — ${escapeHtml(q.word.meaning)}</div>
+        <div><b>Cümlenin Türkçesi:</b> ${escapeHtml(q.word.exampleTr)}</div>
+        ${q.word.examTip ? `<small style="color:#93c5fd">🎓 ${escapeHtml(q.word.examTip)}</small>` : ''}
+      </div>
+    `;
+  } else {
+    els.quizFeedback.innerHTML = `
+      <strong>${isCorrect ? '✅ Doğru!' : '❌ Yanlış!'}</strong>
+      <span style="color:var(--gold)">(+${xp} XP${q.hintUsed ? ' · İpucu kullanıldı' : ''})</span><br />
+      <b>${escapeHtml(q.word.word)}</b> (${escapeHtml(q.word.trPronunciation)}) = ${escapeHtml(q.word.meaning)}<br />
+      <small style="color:var(--text-secondary)">💡 ${escapeHtml(q.word.mnemonicSentence)}</small>
+    `;
+  }
   els.quizFeedback.classList.remove('hidden');
 
   els.quizNextBtn.textContent =
@@ -880,9 +1061,18 @@ function bindEvents() {
   });
 
   els.toggleHideMeaningBtn.addEventListener('click', () => {
-    const current = storage.getState().settings.hideMeaning;
-    storage.updateSettings({ hideMeaning: !current });
-    appState.meaningRevealedTemporarily = false;
+    const current = storage.getState().settings.hideMeaningByDefault;
+    const next = !current;
+    storage.updateSettings({ hideMeaningByDefault: next });
+    appState.isRevealed = !next;
+    if (!appState.isRevealed) {
+      appState.isFlipped = false;
+    }
+    showToast(
+      next
+        ? 'Anlam varsayılan olarak gizlenecek (Aktif Hatırlama).'
+        : 'Anlam kart açılışında görünür olacak.'
+    );
     renderCard();
   });
 
@@ -933,6 +1123,12 @@ function bindEvents() {
   });
 
   els.cardFlipBtn.addEventListener('click', () => {
+    if (!appState.isRevealed) {
+      appState.isRevealed = true;
+      appState.isFlipped = true;
+      renderCard();
+      return;
+    }
     appState.isFlipped = !appState.isFlipped;
     els.flashcard.classList.toggle('is-flipped', appState.isFlipped);
   });
@@ -1099,6 +1295,7 @@ async function init() {
     const data = await res.json();
     appState.words = Array.isArray(data) ? data : [];
     appState.deck = [...appState.words];
+    appState.isRevealed = !storage.getState().settings.hideMeaningByDefault;
     renderHome();
     renderCard();
     renderProfile();
