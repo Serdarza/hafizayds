@@ -36,6 +36,7 @@ Bu proje tamamen statik (HTML / CSS / JS) olduğu için derleme (build) gerektir
 ---
 
 ## ✨ Özellikler & Sınav Modları
+- **Paket Sistemi (Packs):** `1000.pdf` kelimeleri 10'arlı paketler halinde düzenlenmiştir (**Paket 1–5 / İlk 50 kelime** hazır; Paket 1 görselli, Paket 2–5 çağrışımlı + ek/örnek cümleli). Ana Sayfa'dan veya Sınav havuzundan doğrudan paket seçilebilir.
 - **Aktif Hatırlama (Active Recall):** Kart açıldığında yalnızca kelime, okunuş, ses ve görsel görünür; anlam ve çağrışım gizlidir. 1. dokunuşta anlam, altın görsel çağrışım etiketi ve değerlendirme butonları açılır; 2. dokunuşta kartın arka yüzü (örnek cümle, eş/zıt anlamlılar, ek kuralı ve sınav tüyosu) açılır.
 - **60 Günlük Leitner Tekrar Sistemi:** 7 kutu (`0, 1, 3, 7, 14, 30, 60` gün) ile kalıcı ezber takibi.
 - **5 Sınav Modu:**
@@ -44,7 +45,7 @@ Bu proje tamamen statik (HTML / CSS / JS) olduğu için derleme (build) gerektir
   3. **Dinleme Sınavı:** Telaffuzu dinleyip anlam bulma.
   4. **Eş Anlamlı (Synonym) Testi:** Aynı kelime türünden çeldiricilerle YDS eş anlamlı testi.
   5. **YDS Cümle Tamamlama (`cloze`):** `exampleEn` cümlesinde hedef kelime `-------` ile gizlenir; **A–E** 5 şıklı soru sonunda **Çözüm** panelinde doğru cevap, cümlenin Türkçesi ve sınav tüyosu gösterilir.
-- **Çevrimdışı Görsel Önbelleği:** Service Worker (`hafizayds-v3`) görselleri ayrı bir `hafizayds-img-v1` önbelleğinde en fazla **300 görsel** olacak şekilde tutar.
+- **Çevrimdışı Görsel Önbelleği:** Service Worker (`hafizayds-v4`) görselleri ayrı bir `hafizayds-img-v1` önbelleğinde en fazla **300 görsel** olacak şekilde tutar.
 
 ---
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hafizayds-v3';
+const CACHE_NAME = 'hafizayds-v4';
 const IMG_CACHE_NAME = 'hafizayds-img-v1';
 const MAX_CACHED_IMAGES = 300;
 
