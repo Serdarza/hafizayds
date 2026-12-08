@@ -105,6 +105,8 @@ const els = {
   quickDifficultBtn: document.getElementById('quick-difficult-btn'),
   quickDifficultSub: document.getElementById('quick-difficult-sub'),
   quickQuizBtn: document.getElementById('quick-quiz-btn'),
+  packsCount: document.getElementById('packs-count'),
+  homePacksGrid: document.getElementById('home-packs-grid'),
   wordPoolCount: document.getElementById('word-pool-count'),
   searchInput: document.getElementById('search-input'),
   searchClearBtn: document.getElementById('search-clear-btn'),
@@ -214,16 +216,17 @@ function switchTab(tabName) {
 }
 
 function renderVisualHtml(word, { compact = false, showMnemonicTag = false } = {}) {
+  const tagHtml =
+    !compact && word.mnemonicHook
+      ? `<div class="visual-mnemonic-tag${showMnemonicTag ? '' : ' is-hidden'}">💡 ${escapeHtml(word.mnemonicHook)}</div>`
+      : '';
+
   if (word.image) {
     const safeSrc = escapeHtml(word.image);
     const safeAlt = escapeHtml(`${word.word} görseli`);
     const imgHtml = word.image.endsWith('.webp')
       ? `<picture><source srcset="${safeSrc}" type="image/webp" /><img src="${safeSrc}" alt="${safeAlt}" width="800" height="450" loading="lazy" decoding="async" /></picture>`
       : `<img src="${safeSrc}" alt="${safeAlt}" width="800" height="450" loading="lazy" decoding="async" />`;
-    const tagHtml =
-      !compact && word.mnemonicHook
-        ? `<div class="visual-mnemonic-tag${showMnemonicTag ? '' : ' is-hidden'}">💡 ${escapeHtml(word.mnemonicHook)}</div>`
-        : '';
     return `${imgHtml}${tagHtml}`;
   }
   const accent = word.accentColor || '#fbbf24';
@@ -231,10 +234,98 @@ function renderVisualHtml(word, { compact = false, showMnemonicTag = false } = {
   return `
     <div class="visual-fallback" style="--fallback-accent: ${escapeHtml(accent)}33;">
       <div class="visual-fallback-emoji">${escapeHtml(emoji)}</div>
-      <div class="visual-fallback-hook">${escapeHtml(word.mnemonicHook || word.word)}</div>
-      ${compact ? '' : '<div class="visual-fallback-note">Özel 3D görsel onayınla eklenecek</div>'}
+      ${compact ? '' : '<div class="visual-fallback-note">Özel 3D görsel sonraki pakette eklenecek</div>'}
     </div>
+    ${tagHtml}
   `;
+}
+
+function getPacks(words) {
+  const map = new Map();
+  words.forEach((w, idx) => {
+    const packNum = Number(w.pack) || Math.floor(idx / 10) + 1;
+    if (!map.has(packNum)) {
+      map.set(packNum, []);
+    }
+    map.get(packNum).push({ word: w, order: idx + 1 });
+  });
+
+  return Array.from(map.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([packNum, items]) => {
+      const packWords = items.map((i) => i.word);
+      const startOrder = items[0].order;
+      const endOrder = items[items.length - 1].order;
+      const learnedCount = packWords.filter((w) => {
+        const p = storage.getWordProgress(w.id);
+        return p.box >= 1 && p.correct > 0;
+      }).length;
+      const hasAllImages = packWords.every((w) => Boolean(w.image));
+      return {
+        packNum,
+        range: `${startOrder}–${endOrder}`,
+        words: packWords,
+        learnedCount,
+        hasAllImages
+      };
+    });
+}
+
+function renderPacks() {
+  if (!els.homePacksGrid || !els.packsCount) return;
+  const packs = getPacks(appState.words);
+  els.packsCount.textContent = `${packs.length} paket`;
+
+  els.homePacksGrid.innerHTML = packs
+    .map((pack) => {
+      const pct = pack.words.length
+        ? Math.round((pack.learnedCount / pack.words.length) * 100)
+        : 0;
+      return `
+        <button class="pack-card${pack.hasAllImages ? ' has-visuals' : ''}" data-pack="${pack.packNum}" type="button">
+          <div class="pack-card-top">
+            <span class="pack-title">Paket ${pack.packNum}</span>
+            <span class="pack-badge">${pack.hasAllImages ? '🖼️ Görselli' : '💡 Çağrışımlı'}</span>
+          </div>
+          <div class="pack-range">Kelime ${escapeHtml(pack.range)} (${pack.words.length} kart)</div>
+          <div class="pack-progress-track">
+            <div class="pack-progress-fill" style="width: ${pct}%;"></div>
+          </div>
+          <div class="pack-footer">
+            <span>${pack.learnedCount} / ${pack.words.length} öğrenildi</span>
+            <span>${pct}%</span>
+          </div>
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function populateQuizPackOptions() {
+  const select = els.quizPoolSelect;
+  if (!select) return;
+  const previousValue = select.value;
+  const existingGroup = select.querySelector('optgroup[data-packs-group]');
+  if (existingGroup) existingGroup.remove();
+
+  const packs = getPacks(appState.words);
+  if (!packs.length) return;
+
+  const group = document.createElement('optgroup');
+  group.label = 'Paketler';
+  group.setAttribute('data-packs-group', 'true');
+
+  for (const pack of packs) {
+    const opt = document.createElement('option');
+    opt.value = `pack:${pack.packNum}`;
+    opt.textContent = `Paket ${pack.packNum} (${pack.range})`;
+    group.appendChild(opt);
+  }
+  select.appendChild(group);
+
+  if (Array.from(select.options).some((o) => o.value === previousValue)) {
+    select.value = previousValue;
+  }
 }
 
 function renderHeaderAndStats() {
@@ -282,6 +373,7 @@ function getFilteredHomeWords() {
 
 function renderHome() {
   renderHeaderAndStats();
+  renderPacks();
   const filtered = getFilteredHomeWords();
   els.wordPoolCount.textContent = `${filtered.length} kelime`;
 
@@ -598,6 +690,7 @@ function pickDistractors(target, allWords, count, valueMapper) {
 
 function buildInflectionRegex(wordStr) {
   const parts = String(wordStr || '')
+    .replace(/\(.*?\)/g, ' ')
     .trim()
     .split(/\s+/)
     .filter(Boolean);
@@ -725,6 +818,9 @@ function startQuiz() {
     pool = appState.words.filter((w) => storage.isDue(w.id));
   } else if (poolType === 'difficult') {
     pool = appState.words.filter((w) => storage.getWordProgress(w.id).difficult);
+  } else if (poolType.startsWith('pack:')) {
+    const packNum = Number(poolType.split(':')[1]);
+    pool = appState.words.filter((w) => (Number(w.pack) || 1) === packNum);
   }
 
   if (!pool.length) {
@@ -1023,6 +1119,18 @@ function bindEvents() {
 
   els.quickQuizBtn.addEventListener('click', () => switchTab('quiz'));
 
+  if (els.homePacksGrid) {
+    els.homePacksGrid.addEventListener('click', (e) => {
+      const card = e.target.closest('.pack-card');
+      if (!card) return;
+      const packNum = Number(card.dataset.pack);
+      const pack = getPacks(appState.words).find((p) => p.packNum === packNum);
+      if (pack) {
+        openDeck(pack.words, `Paket ${pack.packNum} (${pack.range})`, 0);
+      }
+    });
+  }
+
   // Search & Filter
   els.searchInput.addEventListener('input', (e) => {
     appState.searchQuery = e.target.value;
@@ -1296,6 +1404,7 @@ async function init() {
     appState.words = Array.isArray(data) ? data : [];
     appState.deck = [...appState.words];
     appState.isRevealed = !storage.getState().settings.hideMeaningByDefault;
+    populateQuizPackOptions();
     renderHome();
     renderCard();
     renderProfile();
