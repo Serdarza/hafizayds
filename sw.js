@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hafizayds-v4';
+const CACHE_NAME = 'hafizayds-v5';
 const IMG_CACHE_NAME = 'hafizayds-img-v1';
 const MAX_CACHED_IMAGES = 300;
 
@@ -57,10 +57,10 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // 1. Word datasets (data/*.json): Network-first with cache fallback
+  // 1. Word datasets (data/*.json): Network-first (bypass HTTP cache) with cache fallback
   if (url.pathname.includes('/data/') && url.pathname.endsWith('.json')) {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -91,20 +91,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3. App shell & static assets: Stale-while-revalidate
+  // 3. App shell & static assets: Network-first with cache fallback so updates apply immediately
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((response) => {
-          if (response && response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-
-      return cached || networkFetch;
-    })
+    fetch(request, { cache: 'no-cache' })
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(request))
   );
 });

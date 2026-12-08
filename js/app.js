@@ -1368,9 +1368,20 @@ function bindEvents() {
 
 function registerServiceWorker() {
   if ('serviceWorker' in navigator) {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let reloaded = false;
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded) {
+        reloaded = true;
+        window.location.reload();
+      }
+    });
+
     window.addEventListener('load', () => {
       navigator.serviceWorker
         .register('./sw.js')
+        .then((registration) => registration.update().catch(() => {}))
         .catch((err) => console.warn('Service Worker kaydı başarısız:', err));
     });
   }
@@ -1398,7 +1409,7 @@ async function init() {
   setupInstallPrompt();
 
   try {
-    const res = await fetch('./data/words.json');
+    const res = await fetch('./data/words.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error('Kelime verisi yüklenemedi.');
     const data = await res.json();
     appState.words = Array.isArray(data) ? data : [];
