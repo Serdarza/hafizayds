@@ -1,8 +1,9 @@
 const STORAGE_KEY = 'hafizayds_state_v1';
 
 // Leitner spaced repetition intervals in days:
-// Box 0: today (0d), Box 1: 1d, Box 2: 3d, Box 3: 7d, Box 4: 14d, Box 5: mastered (30d)
-const BOX_INTERVALS_DAYS = [0, 1, 3, 7, 14, 30];
+// Box 0: today (0d), Box 1: 1d, Box 2: 3d, Box 3: 7d, Box 4: 14d, Box 5: 30d, Box 6: mastered (60d)
+const BOX_INTERVALS_DAYS = [0, 1, 3, 7, 14, 30, 60];
+const MAX_BOX_INDEX = BOX_INTERVALS_DAYS.length - 1;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function getTodayKey(date = new Date()) {
@@ -25,7 +26,7 @@ function getDefaultState() {
       accent: 'en-US',
       rate: 0.9,
       autoPlay: false,
-      hideMeaning: false
+      hideMeaningByDefault: true
     },
     progress: {}
   };
@@ -42,7 +43,11 @@ function loadState() {
       ...parsed,
       settings: {
         ...defaults.settings,
-        ...(parsed.settings || {})
+        ...(parsed.settings || {}),
+        hideMeaningByDefault:
+          typeof parsed.settings?.hideMeaningByDefault === 'boolean'
+            ? parsed.settings.hideMeaningByDefault
+            : true
       },
       progress: parsed.progress && typeof parsed.progress === 'object' ? parsed.progress : {}
     };
@@ -158,7 +163,7 @@ export class StorageManager {
     let xpEarned = 0;
 
     if (result === 'know') {
-      entry.box = Math.min(5, entry.box + 1);
+      entry.box = Math.min(MAX_BOX_INDEX, entry.box + 1);
       entry.correct += 1;
       if (entry.box >= 2) {
         entry.difficult = false;
@@ -185,29 +190,30 @@ export class StorageManager {
     return { entry, xpEarned };
   }
 
-  recordQuizAnswer(wordId, isCorrect) {
+  recordQuizAnswer(wordId, isCorrect, { xpMultiplier = 1 } = {}) {
     const entry = ensureWordEntry(this.state, wordId);
     const now = Date.now();
     entry.reviews += 1;
     entry.updatedAt = now;
 
-    let xpEarned = 0;
+    let baseXp = 0;
     if (isCorrect) {
       entry.correct += 1;
-      entry.box = Math.min(5, entry.box + 1);
+      entry.box = Math.min(MAX_BOX_INDEX, entry.box + 1);
       entry.nextReview = now + BOX_INTERVALS_DAYS[entry.box] * DAY_MS;
       entry.lastResult = 'know';
       if (entry.box >= 2) entry.difficult = false;
-      xpEarned = 20;
+      baseXp = 20;
     } else {
       entry.wrong += 1;
       entry.box = Math.max(0, entry.box - 1);
       entry.difficult = true;
       entry.nextReview = now;
       entry.lastResult = 'repeat';
-      xpEarned = 3;
+      baseXp = 3;
     }
 
+    const xpEarned = Math.max(1, Math.round(baseXp * xpMultiplier));
     this.state.xp += xpEarned;
     touchDailyActivity(this.state);
     saveState(this.state);
@@ -290,7 +296,11 @@ export class StorageManager {
       ...parsed,
       settings: {
         ...defaults.settings,
-        ...(parsed.settings || {})
+        ...(parsed.settings || {}),
+        hideMeaningByDefault:
+          typeof parsed.settings?.hideMeaningByDefault === 'boolean'
+            ? parsed.settings.hideMeaningByDefault
+            : true
       }
     };
     normalizeDailyCounters(this.state);
