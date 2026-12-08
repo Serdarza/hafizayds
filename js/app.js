@@ -1094,6 +1094,13 @@ function bindEvents() {
   els.bannerInstallBtn.addEventListener('click', triggerInstallPrompt);
   els.bannerDismissBtn.addEventListener('click', () => {
     els.installBanner.classList.add('hidden');
+    if (isIosDevice()) {
+      try {
+        localStorage.setItem('hafizayds_ios_banner_dismissed', '1');
+      } catch {
+        // ignore storage restrictions
+      }
+    }
   });
   els.profileInstallBtn.addEventListener('click', triggerInstallPrompt);
 
@@ -1387,10 +1394,46 @@ function registerServiceWorker() {
   }
 }
 
+function isIosDevice() {
+  const ua = window.navigator.userAgent || '';
+  const isAppleTouch =
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+  return isAppleTouch && !window.MSStream;
+}
+
+function isStandaloneMode() {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
 function setupInstallPrompt() {
+  if (isIosDevice() && !isStandaloneMode()) {
+    let dismissed = false;
+    try {
+      dismissed = localStorage.getItem('hafizayds_ios_banner_dismissed') === '1';
+    } catch {
+      dismissed = false;
+    }
+    if (!dismissed) {
+      const infoEl = els.installBanner.querySelector('.install-banner-info');
+      if (infoEl) {
+        infoEl.innerHTML = `
+          <strong>🍎 iPhone / iPad'e Kur</strong>
+          <span>Safari'de <b>Paylaş (⬆️)</b> → <b>Ana Ekrana Ekle</b> adımlarını izle.</span>
+        `;
+      }
+      els.bannerInstallBtn.classList.add('hidden');
+      els.installBanner.classList.remove('hidden');
+    }
+  }
+
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     appState.deferredPrompt = e;
+    els.bannerInstallBtn.classList.remove('hidden');
     els.installBanner.classList.remove('hidden');
     els.profileInstallBtn.classList.remove('hidden');
   });
