@@ -15,7 +15,8 @@
     "synonyms": ["leave", "give up", "desert"],
     "antonyms": ["keep", "retain", "continue"],
     "examTip": "YDS'de hem '(birini/yeri) terk etmek' (= leave) hem de '(projeden/alışkanlıktan) vazgeçmek' (= give up) anlamında sıkça sorulur.",
-    "image": "assets/images/001-abandon.jpg",
+    "image": "assets/images/webp/001-abandon.webp",
+    "thumb": "assets/images/thumb/001-abandon.webp",
     "emoji": "🧳",
     "accentColor": "#f59e0b"
   },
@@ -35,7 +36,8 @@
     "synonyms": ["shorten", "condense", "abridge"],
     "antonyms": ["lengthen", "expand", "elaborate"],
     "examTip": "İsim hali 'abbreviation' (kısaltma) olarak da paragraflarda geçer; matematikte 'sadeleştirmek' anlamında kullanılır.",
-    "image": "assets/images/002-abbreviate.jpg",
+    "image": "assets/images/webp/002-abbreviate.webp",
+    "thumb": "assets/images/thumb/002-abbreviate.webp",
     "emoji": "✂️",
     "accentColor": "#eab308"
   },
@@ -55,7 +57,8 @@
     "synonyms": ["do away with", "eradicate", "repeal"],
     "antonyms": ["establish", "enact", "institute"],
     "examTip": "'Abolish slavery / taxes / laws' kalıpları YDS'de çok yaygındır; eş anlamlısı 'do away with' phrasal verb'üne dikkat!",
-    "image": "assets/images/003-abolish.jpg",
+    "image": "assets/images/webp/003-abolish.webp",
+    "thumb": "assets/images/thumb/003-abolish.webp",
     "emoji": "🔨",
     "accentColor": "#3b82f6"
   },
@@ -75,7 +78,8 @@
     "synonyms": ["soak up", "take in", "assimilate"],
     "antonyms": ["emit", "release", "discharge"],
     "examTip": "Fen/sağlık metinlerinde 'absorb nutrients / heat / radiation' (besin/ısı/radyasyon emmek) şeklinde çok sık çıkar.",
-    "image": "assets/images/004-absorb.jpg",
+    "image": "assets/images/webp/004-absorb.webp",
+    "thumb": "assets/images/thumb/004-absorb.webp",
     "emoji": "🧽",
     "accentColor": "#06b6d4"
   },
@@ -95,7 +99,8 @@
     "synonyms": ["avoid", "refrain from", "keep away from"],
     "antonyms": ["indulge in", "participate in"],
     "examTip": "YDS edat (preposition) sorularında 'abstain FROM' şeklinde mutlaka 'from' edatıyla eşleştirilir.",
-    "image": "assets/images/005-abstain-from.jpg",
+    "image": "assets/images/webp/005-abstain-from.webp",
+    "thumb": "assets/images/thumb/005-abstain-from.webp",
     "emoji": "✋",
     "accentColor": "#10b981"
   },
@@ -114,8 +119,10 @@
     "exampleTr": "Mevsim yağmurları sayesinde vadi temiz su ve mahsul bolluğu yaşadı.",
     "synonyms": ["plenty", "profusion", "wealth"],
     "antonyms": ["scarcity", "shortage", "lack"],
-    "examTip": "'In abundance' (bol miktarda) ve 'an abundance of ...' (... bolluğu) kalıpları YDS cümle tamamlamada sık kullanılır.",
-    "image": "assets/images/006-abundance.jpg",
+    "suffixRule": "-ance → isim (bolluk)",
+    "examTip": "-ance → isim (bolluk), -ant → sıfat (bol). 'In abundance' (bol miktarda) ve 'an abundance of ...' (... bolluğu) kalıpları YDS cümle tamamlamada sık kullanılır.",
+    "image": "assets/images/webp/006-abundance.webp",
+    "thumb": "assets/images/thumb/006-abundance.webp",
     "emoji": "🍯",
     "accentColor": "#f59e0b"
   },
@@ -134,8 +141,10 @@
     "exampleTr": "Güneş enerjisi Akdeniz bölgelerinde bol ve yenilenebilir bir kaynaktır.",
     "synonyms": ["plentiful", "ample", "copious"],
     "antonyms": ["scarce", "insufficient", "rare"],
-    "examTip": "Zıt anlamlısı 'scarce' (kıt/seyrek) ile birlikte anlamca en yakın veya zıt kelime sorularında sıkça karşınıza çıkar.",
-    "image": "assets/images/007-abundant.jpg",
+    "suffixRule": "-ant → sıfat (bol)",
+    "examTip": "-ance → isim (bolluk), -ant → sıfat (bol). Zıt anlamlısı 'scarce' (kıt/seyrek) ile birlikte anlamca en yakın veya zıt kelime sorularında sıkça karşınıza çıkar.",
+    "image": "assets/images/webp/007-abundant.webp",
+    "thumb": "assets/images/thumb/007-abundant.webp",
     "emoji": "🌾",
     "accentColor": "#22c55e"
   },
@@ -155,7 +164,8 @@
     "synonyms": ["speed up", "hasten", "quicken"],
     "antonyms": ["decelerate", "slow down", "delay"],
     "examTip": "Gaz pedalı anlamındaki 'accelerator' türevini bilin; YDS'de genellikle 'accelerate growth / climate change' kalıplarında geçer.",
-    "image": "assets/images/008-accelerate.jpg",
+    "image": "assets/images/webp/008-accelerate.webp",
+    "thumb": "assets/images/thumb/008-accelerate.webp",
     "emoji": "🏎️",
     "accentColor": "#ef4444"
   },
@@ -175,7 +185,8 @@
     "synonyms": ["agree to", "receive", "approve"],
     "antonyms": ["reject", "refuse", "decline"],
     "examTip": "Zıt anlamlıları olan 'reject / decline / turn down' (reddetmek) fiilleri ile birlikte soru köklerinde sıkça yer alır.",
-    "image": "assets/images/009-accept.jpg",
+    "image": "assets/images/webp/009-accept.webp",
+    "thumb": "assets/images/thumb/009-accept.webp",
     "emoji": "🎁",
     "accentColor": "#ec4899"
   },
@@ -195,7 +206,8 @@
     "synonyms": ["reach", "enter", "obtain"],
     "antonyms": ["block", "deny", "restrict"],
     "examTip": "İsim olarak kullanıldığında 'access TO' (...ya erişim) edatını alır; türevi 'accessible to' (ulaşılabilir) 11. kelimemizdir.",
-    "image": "assets/images/010-access.jpg",
+    "image": "assets/images/webp/010-access.webp",
+    "thumb": "assets/images/thumb/010-access.webp",
     "emoji": "🔑",
     "accentColor": "#a855f7"
   }
